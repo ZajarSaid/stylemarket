@@ -1,0 +1,24 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+db.sqlite3
+
+# Next.js
+node_modules/
+.next/
+out/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Testing
+.coverage
+.pytest_cache/
+
+# Logs
+*.log
+backend/.local-mail/
+backend/.private-media/
