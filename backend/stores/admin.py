@@ -1,7 +1,7 @@
 from django.contrib import admin, messages
 from rest_framework.exceptions import APIException
 
-from .models import Application, Store
+from .models import Application, Store, StoreRating
 from .services import decide
 
 
@@ -36,6 +36,20 @@ class ApplicationAdmin(admin.ModelAdmin):
     @admin.action(permissions=["review"], description="Reject and request revised store name")
     def reject(self, request, queryset):
         self.review(request, queryset, "reject", "Please revise the store name and apply again.")
+
+
+@admin.register(StoreRating)
+class StoreRatingAdmin(admin.ModelAdmin):
+    list_display = ("store", "score")
+    raw_id_fields = ("store", "customer")
+
+    def get_form(self, request, obj=None, **kwargs):
+        form = super().get_form(request, obj, **kwargs)
+        if "customer" in form.base_fields:
+            field = form.base_fields["customer"]
+            field.queryset = field.queryset.filter(groups__name="customer", is_active=True,
+                                                   email_verified_at__isnull=False)
+        return form
 
 
 @admin.register(Store)

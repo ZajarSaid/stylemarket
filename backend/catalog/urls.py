@@ -4,6 +4,7 @@ from . import public, views
 
 urlpatterns = [
     path("categories/", public.Categories.as_view()),
+    path("store-filters/", public.StoreFilters.as_view()),
     path("stores/", public.Stores.as_view()),
     path("stores/<slug:slug>/", public.StorePage.as_view()),
     path("products/", public.Products.as_view()),

@@ -2,6 +2,16 @@
 
 17 December 2026 · Phase 5 · Public discovery and following implemented. Later workflows remain proposals unless explicitly approved.
 
+## Phase 5.2 seller discovery
+
+The directory ranks exact seller names first, then name or brand matches, followed by published product count, follower count, name and UUID. Seller-managed audiences and brands drive search and filters.
+
+StoreRating allows one integer score from 1 to 5 per customer and store. Public summaries expose only the average and count from active verified customers, excluding store owners. Staff entry of genuine feedback is an interim workflow. Public submissions and filter visibility settings remain future work.
+
+## Phase 5.1 storefront
+
+The storefront layers a public store profile over the cover. Products opens by default with independent search and category and availability filters. About Seller preserves product filters in the URL. Collections appears only for public collections, with one subtab per collection. The collection UUID identifies the selected collection in the URL. The About view skips product queries and displays the full description and public contact. The seller controls optional specialty and general business location independently of catalog categories. Missing fields are omitted. Only the owner may edit them through the seller API. No verification badge, alert control or updates feed is implied by store approval.
+
 ## Phase 5 implementation
 
 Next.js serves public discovery at /, /sellers, /sellers/[slug] and /products/[id]. Account entry points are /login and /register. The market feature streams uncached public Django reads under Suspense. Filters live in query strings. Public media bypasses the image optimizer to recheck visibility. Missing logos use store initials and missing covers use category artwork. Personal state at /following uses the existing JWT client.
@@ -86,7 +96,7 @@ Scope covers all three static PNGs, the design brief, agent guidance and starter
 | --- | --- | --- | --- | --- | --- |
 | High | Accessibility and consent | [Onboarding](design/customer-onboarding.png), phone panel | +1, checked box below Continue, no visible skip | Label the +255 field, put unchecked consent above Continue and show Skip for now | Prevent accidental enrollment and preserve guest access |
 | High | Writing | Onboarding privacy line | Absolute promise of no third-party sharing | Describe verified data handling after provider selection | A delivery provider may need the number |
-| High | UI | [Discovery](design/marketplace-discovery.png), header and cards | Cart, stars and rating filters | Remove those controls and defer favorites and verification badges | Avoid implying unsupported capabilities or trust claims |
+| High | UI | [Discovery](design/marketplace-discovery.png), header and cards | Cart, stars and rating filters | Phase 5.2 allows filters using recorded ratings. Omit carts and defer favorites and verification badges | Avoid implying unsupported capabilities or trust claims |
 
 **Coverage and verification** — Compared the three images against the brief. Layout, typography, colors and UI treatments below are visual observations and proposed values. Accessibility and writing conflicts appear above. Motion, keyboard interaction, responsive states, rendered contrast and loading/error behavior remain unverified until implementation. **Verdict — Block direct reproduction** until the listed conflicts are resolved.
 

@@ -27,6 +27,48 @@ class DiscoveryTests(TestCase):
         self.shop = f"/api/v1/stores/{self.store.slug}/"
         self.url = "/api/v1/products/"
 
+    def test_directory_search_filters_and_rating_privacy(self):
+        from django.utils import timezone
+        from stores.models import StoreRating
+        url = "/api/v1/stores/?"
+        self.client.force_authenticate(self.owner)
+        data = {"audiences": ["men", "kids"], "brands": "Cloud", "location": "Arusha"}
+        profile = "/api/v1/seller/store/"
+        self.assertEqual(self.client.patch(profile, data, format="json").status_code, 200)
+        self.assertEqual(self.client.patch(profile, {"rating": 5}, format="json").status_code, 400)
+        self.client.force_authenticate(None)
+        for query, count in (("q=Cloud&audience=men&location=Arusha", 1), ("q=Draft", 0),
+                             ("q=Shirt&category=bags&category=shirts", 1), ("audience=women", 0),
+                             ("min_rating=3.5", 0), ("location=Moshi", 0)):
+            self.assertEqual(self.client.get(url+query).json()["count"], count, query)
+        for query in ("min_rating=nan", "sort=bad", "audience=bad"):
+            self.assertEqual(self.client.get(url+query).status_code, 400)
+        customer = User.objects.create_user("reviewer@example.org", email_verified_at=timezone.now())
+        customer.groups.add(Group.objects.get(name="customer"))
+        StoreRating.objects.create(store=self.store, customer=customer, score=4)
+        row = self.client.get(url+"min_rating=4").json()["results"][0]
+        self.assertEqual(row["rating"], 4)
+        self.assertEqual(row["rating_count"], 1)
+        self.assertNotIn(customer.email, str(row))
+        self.assertEqual(self.client.get(url+"min_rating=4.5").json()["count"], 0)
+        filters = "/api/v1/store-filters/"
+        self.assertEqual(self.client.get(filters).json()["locations"][0]["location"], "Arusha")
+        self.store.active = False
+        self.store.save()
+        self.assertEqual(self.client.get(filters).json(), {"locations": [], "categories": []})
+
+    def test_optional_store_identity(self):
+        url = "/api/v1/seller/store/"
+        self.assertEqual(self.client.get(self.shop).json()["specialty"], "")
+        self.client.force_authenticate(self.owner)
+        fields = {"specialty": "Menswear", "location": "Dar es Salaam, TZ"}
+        self.assertEqual(self.client.patch(url, fields, format="json").status_code, 200)
+        self.assertEqual(self.client.patch(url, {"location": "x" * 101}, format="json").status_code, 400)
+        self.assertEqual(self.client.patch(url, {"specialty": "x" * 81}, format="json").status_code, 400)
+        for key, value in fields.items():
+            self.assertEqual(self.client.get(self.shop).json()[key], value)
+        self.assertEqual(self.client.patch(url, {"location": ""}, format="json").json()["location"], "")
+
     def add(self, title, price, publish=True):
         buffer = BytesIO()
         Image.new("RGB", (12, 12)).save(buffer, "JPEG")

@@ -2,6 +2,36 @@
 
 Read the newest entry first for setup steps, local testing and known issues. See the [roadmap](ROADMAP.md) for phase status and upcoming work.
 
+## Phase 5.2 seller discovery
+
+Open [Sellers](http://localhost:3000/sellers). No new environment variables are needed. The local stores.0003 migration was applied. On another checkout run `.\.venv\Scripts\python.exe manage.py migrate` from backend.
+
+1. In the [seller dashboard](http://localhost:3000/seller), choose Store profile then Edit store. Select audiences, enter comma-separated brands and a public location, and save. These optional fields start empty.
+2. In a private window, search for that store, brand or a published product. Select Women, Men or Kids. Sellers clears the audience choice.
+3. Try category and location filters together. On mobile open Filters first. Change Most relevant to Newest or Name A–Z. Copy the URL to a new tab and compare results. Clear all resets the directory.
+4. All ratings includes unrated sellers. Minimum ratings exclude them, so zero matches are possible. No scores were seeded. Authorized staff can record genuine customer feedback under Store ratings in Django admin. Public rating submission and an admin switch for filter visibility are deferred.
+
+## Storefront navigation update
+
+No database or environment changes. Open [Sellers](http://localhost:3000/sellers) and choose a store.
+
+1. Products opens by default. Choose a category and availability, then press **Filter**. Search works separately and keeps applied filters. Reset clears the search and filters.
+2. **About Seller** shows store information. Return to **Products** to resume browsing.
+3. **Collections** appears when a collection has published products. Open it to see the first collection. Select a named subtab to switch collections. Each has its own URL. Switching collections clears filters so you see its full contents. Products returns to the store catalog.
+4. Confirm the homepage still offers sorting and the full set of filters.
+
+## Phase 5.1 — Storefront refinement
+
+The optional store fields migration has been applied locally. No .env changes are needed. On another checkout run `.\.venv\Scripts\python.exe manage.py migrate` from backend.
+
+### Test the storefront
+
+1. Sign in as a seller and open [Store profile](http://localhost:3000/seller). Choose **Store profile** then **Edit store**. Enter a specialty such as Men's fashion and a public location such as Dar es Salaam, TZ. Both are optional. Avoid private addresses. Save and reopen the editor to check persistence.
+2. In a private window, open [Sellers](http://localhost:3000/sellers) and choose **View store**. Check the logo, cover, name, specialty, location, description and totals. Existing profiles start with the two new fields blank.
+3. Filter by category. Open **About Seller** for the full description and contact, then return to **Products**. The selection should persist. Check green Available and red Sold out labels on listings with different stock states.
+4. Use the [demo customer](#test-following) to follow a seller. Press **Following** to unfollow. Check the follower total and five-second notice. On phones the controls move below the store description.
+5. Clear the optional fields to remove them from the profile. Verification badges, alerts and Updates are deferred.
+
 ## Phase 5 — Public marketplace
 
 **Local setup is complete.** No new environment variables, passwords, API keys or email setup are needed. The subscriptions migration added the follow table. Existing accounts and catalog edits were preserved. Keep Django running at http://127.0.0.1:8000 and Next.js at http://localhost:3000.

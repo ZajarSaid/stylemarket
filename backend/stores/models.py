@@ -2,6 +2,7 @@ import uuid
 
 from django.conf import settings
 from django.db import models
+from django.contrib.postgres.fields import ArrayField
 
 
 class Application(models.Model):
@@ -33,6 +34,10 @@ class Store(models.Model):
     name = models.CharField(max_length=100)
     slug = models.SlugField(max_length=128, unique=True)
     description = models.TextField(blank=True, max_length=1500)
+    audiences = ArrayField(models.CharField(max_length=5, choices=[("men","Men"), ("women","Women"), ("kids","Kids")]), default=list, blank=True)
+    brands = models.CharField(max_length=250, blank=True)
+    specialty = models.CharField(max_length=80, blank=True)
+    location = models.CharField(max_length=100, blank=True)
     public_contact = models.CharField(max_length=150, blank=True)
     active = models.BooleanField(default=True)
     logo = models.ForeignKey("Media", null=True, on_delete=models.PROTECT, related_name="logos")
@@ -41,6 +46,18 @@ class Store(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class StoreRating(models.Model):
+    store = models.ForeignKey(Store, on_delete=models.CASCADE)
+    customer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    score = models.PositiveSmallIntegerField(choices=[(n, str(n)) for n in range(1, 6)])
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["store", "customer"], name="one_store_rating_per_customer"),
+            models.CheckConstraint(condition=models.Q(score__range=(1, 5)), name="valid_store_score"),
+        ]
 
 
 def media_path(instance, filename):

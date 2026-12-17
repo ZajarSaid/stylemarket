@@ -1,6 +1,6 @@
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
-from django.db.models import Exists, F, OuterRef, Q
+from django.db.models import Case, Count, Exists, F, OuterRef, Q, Value, When
 from rest_framework import serializers
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny
@@ -19,6 +19,8 @@ def media_url(pk):
 
 
 class StoreCard(serializers.ModelSerializer):
+    rating = serializers.FloatField(allow_null=True)
+    rating_count = serializers.IntegerField()
     product_count = serializers.IntegerField()
     follower_count = serializers.IntegerField()
     categories = serializers.ListField(child=serializers.CharField())
@@ -33,7 +35,7 @@ class StoreCard(serializers.ModelSerializer):
 
     class Meta:
         model = Store
-        fields = ("id", "name", "slug", "description", "product_count", "follower_count",
+        fields = ("id", "name", "slug", "description", "specialty", "location", "brands", "audiences", "rating", "rating_count", "product_count", "follower_count",
                   "categories", "logo_url", "cover_url")
 
 
@@ -103,18 +105,52 @@ class ProductPage(PublicRead):
         return Response(ProductDetail(get_object_or_404(public_products(), pk=pk)).data)
 
 
+class StoreFilters(PublicRead):
+    def get(self, request):
+        stores = visible_stores()
+        categories = published().filter(store__in=stores).values(
+            slug=F("category__slug"), name=F("category__name")
+        ).annotate(count=Count("store_id", distinct=True)).order_by("-count", "name")
+        locations = stores.exclude(location="").values("location").annotate(count=Count("id")).order_by("location")
+        return Response({"categories": list(categories), "locations": list(locations)})
+
+
 class Stores(PublicRead):
     def get(self, request):
         rows = store_cards()
         query = request.query_params
-        if term := query.get("q"):
-            rows = rows.filter(Q(name__icontains=term) | Q(description__icontains=term))
-        if category := query.get("category"):
-            rows = rows.filter(Exists(published().filter(store_id=OuterRef("pk"), category__slug=category)))
-        sort = query.get("sort", "name")
-        if sort not in ("name", "newest"):
-            raise serializers.ValidationError({"sort": ["Choose name or newest."]})
-        return paginate(request, rows.order_by("name" if sort == "name" else "-created_at", "id"), StoreCard)
+        products = published().filter(store_id=OuterRef("pk"))
+        if categories := query.getlist("category"):
+            products = products.filter(category__slug__in=categories)
+            rows = rows.filter(Exists(products))
+        if locations := query.getlist("location"):
+            rows = rows.filter(location__in=locations)
+        if audience := query.get("audience"):
+            if audience not in ("men", "women", "kids"):
+                raise serializers.ValidationError({"audience": ["Choose men, women or kids."]})
+            rows = rows.filter(audiences__contains=[audience])
+        if rating := query.get("min_rating"):
+            if rating not in ("3.5", "4", "4.0", "4.5"):
+                raise serializers.ValidationError({"min_rating": ["Choose 3.5, 4 or 4.5."]})
+            rows = rows.filter(rating__gte=float(rating))
+        sort = query.get("sort", "relevant")
+        if sort not in ("relevant", "name", "newest"):
+            raise serializers.ValidationError({"sort": ["Choose relevant, name or newest."]})
+        order = {"name": ["name"], "newest": ["-created_at"],
+                 "relevant": ["-product_count", "-follower_count", "name"]}[sort]
+        if term := query.get("q", "").strip():
+            if len(term) > 120:
+                raise serializers.ValidationError({"q": ["Use at most 120 characters."]})
+            direct = Q(name__icontains=term) | Q(brands__icontains=term)
+            matches = products.filter(Q(title__icontains=term) | Q(description__icontains=term)
+                                      | Q(category__name__icontains=term))
+            rows = rows.filter(direct | Q(specialty__icontains=term) | Q(description__icontains=term)
+                               | Exists(matches))
+            if sort == "relevant":
+                rows = rows.annotate(rank=Case(When(name__iexact=term, then=Value(2)),
+                                               When(direct, then=Value(1)), default=Value(0)))
+                order.insert(0, "-rank")
+        return paginate(request, rows.order_by(*order, "id"), StoreCard)
 
 
 class StorePage(PublicRead):

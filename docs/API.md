@@ -66,9 +66,17 @@ Implemented using PyJWT with HS256, issuer stylemarket and audience stylemarket-
 
 Explicitly enforce Django CSRF and origin checks on unsafe cookie and credential endpoints including login, registration, refresh and logout. Send X-CSRFToken from bootstrap. Use no-store on auth and personal responses. Keep JWT keys separate from Django secrets. Throttle login and challenges by account, destination and IP. Bind one-use hashed codes to challenge, number, purpose and user when known, expire after five minutes and cap attempts. Verification cannot opt anyone into marketing.
 
+## Phase 5.2 seller discovery
+
+GET store-filters/ returns categories with slug, name and distinct store count, and locations with location and count. Counts cover visible stores and published products. Blank locations are excluded.
+
+GET stores/ accepts repeated category slugs and location values. Match any selected value within each group and require all groups. Audience accepts men, women or kids. min_rating accepts 3.5, 4, 4.0 or 4.5 and compares the unrounded average. Search q accepts up to 120 characters and covers store name, brands, description, specialty and published product titles, descriptions and category names.
+
+Store responses include audiences (list), brands (string), rating (nullable average) and rating_count. Seller edits accept up to three audiences and a brands string up to 250 characters. Ratings have no public write endpoint.
+
 ## Discovery and engagement
 
-**Live in Phase 5** — Categories, stores, products, media and follow membership. Alerts, comments and inquiries remain proposed. Public lists and me/follows/ return count, next, previous and results. Store categories are slugs. Empty collections are omitted. Collection pages use seller order unless sort is explicit. Other products default to newest. Availability filters apply to matching options. The summary available flag describes the whole product. A reversed price range returns 400.
+**Live in Phase 5** — Categories, stores, products, media and follow membership. Alerts, comments and inquiries remain proposed. Public lists and me/follows/ return count, next, previous and results. Store categories are slugs. Store summaries, details and seller profiles include public specialty (80 characters) and location (100 characters). Both are optional strings. PATCH an empty string to clear either field. Empty collections are omitted. Collection pages use seller order unless sort is explicit. Other products default to newest. Availability filters apply to matching options. The summary available flag describes the whole product. A reversed price range returns 400.
 
 GET media/{id}/ rechecks active seller, store and public attachment before serving JPEG bytes. Hidden files return 404. Browser requests through Next.js omit the trailing slash because its rewrite adds it.
 
@@ -77,7 +85,7 @@ Public reads include only visible resources under active stores and owners. Use 
 | Method and path | Input and scope | Result |
 | --- | --- | --- |
 | GET categories/ | Public | id, slug, name |
-| GET stores/ | Public, q, category, sort=name or newest | id, slug, name, description, cover_url, logo_url, follower_count, product_count, category slugs |
+| GET stores/ | Public, q, audience, category, location, min_rating, sort=relevant (default), name or newest | id, slug, name, description, cover_url, logo_url, follower_count, product_count, category slugs |
 | GET stores/{slug}/ | Public | Store summary plus approved public_contact and collections with id, slug, name |
 | GET products/ | Public, q, store slug, category slug, collection UUID, available, size, color, min_price, max_price, sort=newest, price_asc or price_desc | Product summaries as above. Apply option filters to the same variant. |
 | GET products/{id}/ | Public | Summary plus description, category, ordered images with url and alt, variants with id, size, color, available, and store public_contact |
@@ -107,7 +115,7 @@ Use the authenticated owner's store for seller routes. Scope every lookup, neste
 | Method and path | Access and payload | Result |
 | --- | --- | --- |
 | POST seller-applications/ and GET me/seller-application/ | Active applicant, proposed_name on create | Own id, proposed_name, state |
-| GET or PATCH seller/store/ | Seller, name, description, public_contact, cover_id, logo_id | Own store and state |
+| GET or PATCH seller/store/ | Seller, name, description, specialty, audiences, brands, location, public_contact, cover_id, logo_id | Own store and state |
 | POST seller/media/ | Seller, multipart file and alt | 201 owned media id and safe URL after validation |
 | GET or POST seller/products/ | Seller, optional state filter on list. Create with title, description, category_id, price, currency, variants, image_ids | Own list including drafts or created draft |
 | DELETE seller/products/{id}/ | Owner, no body | 204 soft delete, remove from discovery and suppress future sends |

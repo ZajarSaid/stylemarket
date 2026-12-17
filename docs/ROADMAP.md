@@ -2,7 +2,19 @@
 
 **Start here after each phase** — Read the newest entry under [HANDOVER.md](HANDOVER.md) for delivered changes, actions you need to take and tests you can repeat. [Proposed delivery order](#proposed-delivery-order) lists future work.
 
-**17 December 2026 · Phase 5 complete · Phase 6 engagement next.** [Architecture and schema](ARCHITECTURE.md) and [REST contracts](API.md) distinguish implemented foundations from future proposals. See the [Phase 5 handover](HANDOVER.md#try-the-marketplace) for sign-in instructions.
+**17 December 2026 · Phase 5.2 complete · Phase 6 engagement next.** [Architecture and schema](ARCHITECTURE.md) and [REST contracts](API.md) distinguish implemented foundations from future proposals. See the [Phase 5.2 handover](HANDOVER.md#phase-52-seller-discovery) for testing instructions.
+
+## Phase 5.2 seller discovery
+
+Audience navigation, brand and product search, category and location filters, rating thresholds and relevance ordering are implemented. The stores.0003 migration was applied. The implementation checks passed with 46 Django tests, frontend lint, type checking, production build and desktop and mobile browser checks. Future administration work includes the rating filter visibility setting.
+
+## Storefront navigation update
+
+Products is the default view with category and availability filters. Public collections have a dedicated tab and named subtabs. See the [navigation checks](HANDOVER.md#storefront-navigation-update).
+
+## Phase 5.1 progress
+
+Implemented the layered store profile, Products and About Seller navigation, stock labels and optional public specialty and location. Applied stores.0002. All 45 backend tests passed. Existing store data was preserved.
 
 ## Phase 5 progress
 
@@ -84,7 +96,7 @@ Each phase requires the prior exit checks. Update this record with actual result
 | 3 · Access and UI foundation (complete) | Seller registration, verification, password management, JWT sessions, roles, account lifecycle, typed API client, design tokens, shared controls and guest navigation | Test revocation, CSRF, role escalation, private caching, keyboard navigation, responsive layouts and error handling. |
 | 3.1 · Demo accounts (complete) | Development-only seed command, verified seller and applicant accounts | Confirm repeatability, no messages, local-only guards, sign-in and role separation. |
 | 4 · Seller supply (complete) | Application review, seller dashboard, store profile, media, products, variants and collections | Demonstrate create through publish, archive and delete. Test cross-store reads, writes, nested IDs, media isolation and suspension. |
-| 5 · Discovery | Latest products, categories, filters, search, seller directory, storefront, details and follows | Verify visibility, pagination, query counts, shareable URLs, follow idempotence and reference alignment across widths. |
+| 5 · Discovery (complete) | Latest products, categories, filters, search, seller directory, storefront, details and follows | Verify visibility, pagination, query counts, shareable URLs, follow idempotence and reference alignment across widths. |
 | 6 · Engagement | Comments, inquiries, store and product moderation, user management, statistics and monitoring dashboard | Test spam limits, participant isolation, safe rendering, moderation and audit records. |
 | 7 · Onboarding and alerts | Optional onboarding with phone registration, verification, consent history, preferences, delivery worker and unsubscribe | Use a fake provider first. Test skip, expired codes, number changes, duplicate events, opt-out races, retries and suppression. Enable live sends only after policy review. |
 | 8 · Release readiness | Deployment configuration, monitoring, backups, recovery, performance and accessibility review | Pass clean builds and integration tests, deployment checks, restore drill, permission matrix and owner acceptance. |
