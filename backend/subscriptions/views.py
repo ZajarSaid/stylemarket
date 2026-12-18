@@ -1,3 +1,9 @@
+from django.db import transaction
+from rest_framework import serializers
+from customers.models import Contact
+from customers.services import local_provider
+from notifications.models import POLICY, PURPOSES, Preference
+from notifications.services import decide
 from django.shortcuts import get_object_or_404
 from rest_framework.response import Response
 
@@ -17,14 +23,27 @@ class Following(PrivateView):
         return paginate(request, rows, StoreCard)
 
 
+class FollowInput(Input):
+    sms_consent = serializers.ChoiceField(choices=[POLICY], required=False)
+
+
 class Membership(PrivateView):
     permission_classes = [VerifiedCustomer]
 
+    @transaction.atomic
     def put(self, request, slug):
-        validated(Input, request)
+        data = validated(FollowInput, request)
+        if "sms_consent" in data:
+            local_provider()
+            contact = get_object_or_404(Contact.objects.select_for_update(), user=request.user, retired_at=None)
         store = get_object_or_404(visible_stores(), slug=slug)
-        Follow.objects.get_or_create(user=request.user, store=store)
-        return Response({"slug": slug, "following": True, "alerts_enabled": False})
+        follow, created = Follow.objects.get_or_create(user=request.user, store=store)
+        # A retried PUT must never undo later opt-outs.
+        if created and "sms_consent" in data:
+            for purpose in PURPOSES:
+                grant = decide(contact, purpose, True, source="follow")
+                Preference.objects.create(follow=follow, grant=grant)
+        return Response({"slug": slug, "following": True, "alerts_enabled": Follow.objects.filter(user=request.user, store=store, preference__isnull=False).exists()})
 
     def delete(self, request, slug):
         Follow.objects.filter(user=request.user, store__slug=slug).delete()

@@ -12,7 +12,7 @@ def visible_stores():
 
 
 def published():
-    return Product.objects.filter(state="published", deleted_at=None, published_at__isnull=False)
+    return Product.objects.filter(producthold__isnull=True, state="published", deleted_at=None, published_at__isnull=False)
 
 
 def count_for_store(rows):
@@ -23,8 +23,8 @@ def count_for_store(rows):
 def store_cards():
     products = published().filter(store_id=OuterRef("pk"))
     followers = Follow.objects.filter(store_id=OuterRef("pk"), user__is_active=True,
-                                      user__email_verified_at__isnull=False, user__groups__name="customer")
-    ratings = StoreRating.objects.filter(store_id=OuterRef("pk"), customer__is_active=True,
+                                      user__contact__retired_at=None, user__contact__isnull=False, user__groups__name="customer")
+    ratings = StoreRating.objects.filter(store_id=OuterRef("pk"), customer__is_active=True, state="visible",
                                          customer__groups__name="customer", customer__email_verified_at__isnull=False
                                          ).exclude(customer_id=F("store__owner_id"))
     return visible_stores().annotate(

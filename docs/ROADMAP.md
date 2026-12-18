@@ -2,7 +2,25 @@
 
 **Start here after each phase** — Read the newest entry under [HANDOVER.md](HANDOVER.md) for delivered changes, actions you need to take and tests you can repeat. [Proposed delivery order](#proposed-delivery-order) lists future work.
 
-**17 December 2026 · Phase 5.2 complete · Phase 6 engagement next.** [Architecture and schema](ARCHITECTURE.md) and [REST contracts](API.md) distinguish implemented foundations from future proposals. See the [Phase 5.2 handover](HANDOVER.md#phase-52-seller-discovery) for testing instructions.
+**17 December 2026 · Phase 7 implemented locally · Phase 8 release readiness next.** [Architecture and schema](ARCHITECTURE.md) and [REST contracts](API.md) distinguish implemented foundations from future proposals. See the [Phase 7 handover](HANDOVER.md#test-a-customer-account) for testing instructions.
+
+## Customer account update
+
+Refreshed /customer using the approved artwork. Account links to /settings and /notifications. New follows can grant both simulated SMS purposes explicitly. Existing preferences survive retries. Guests skip refresh without a session cookie and Following no longer fetches consent settings. All 30 account, subscription and notification tests passed on isolated PostgreSQL.
+
+## Phase 7 onboarding and alerts
+
+Implemented skippable +255 registration and login, number replacement, separate consent history and per-store choices, queued arrivals and restocks, a local batch worker and confirmation-based unsubscribe. All 63 backend tests passed. See the [Phase 7 handover](HANDOVER.md#test-a-customer-account). Live SMS and account recovery require policy and provider review. Phase 8 remains pending.
+
+## Phase 6.1 administration refinements
+
+Added dashboard category management, user and catalog search, privacy-limited profiles, audit history, chart periods, personal settings, a separate location filter switch and unread inquiry markers. All 56 backend tests passed. Badge publication and customer submissions are deferred until the owner approves formal policies.
+
+## Phase 6 engagement and administration
+
+The administrator workspace uses a persistent top bar, sidebar and independent content scrolling. Seller applications are part of the same workspace. On small screens the sidebar opens as a drawer.
+
+Implemented moderated comments, customer reports, private inquiries and replies, role-scoped inboxes, moderation holds, account and store status, overview counts and a rating filter setting. Local migrations and demo permissions are applied. 52 Django tests passed. No external mail is used. Customer phone verification, alerts and delivery monitoring remain future work.
 
 ## Phase 5.2 seller discovery
 
@@ -80,7 +98,7 @@ A fresh production build, runtime UI, clean install, vulnerability audit and dat
 | When | Question | Recommended starting position and consequence |
 | --- | --- | --- |
 | Before repository integration | How should frontend history be managed? | Prefer one repository retaining existing history. Obtain explicit approval before reorganizing Git metadata. |
-| Before onboarding | Which SMS provider, languages and recovery flow apply? | Allow guest browsing and skip. Require active account and verified +255 contact for alerts initially. No silent enrollment. |
+| Before live delivery | Which SMS provider, languages and recovery flow apply? | Allow guest browsing and skip. Require active account and verified +255 contact for alerts initially. No silent enrollment. |
 | Before discovery | Which search facets and collection visibility rules apply? | Start with category, price, available sizes and colors for published products in active stores. |
 | Before engagement | Who can post, moderate or read inquiries? How should abuse reports be handled? | Propose moderated public comments and private participant threads. Subscriptions cover following stores and receiving selected seller updates. Defer favorites, badges, separate seller news feeds and paid plans. |
 | Before real contact collection | Which provider, audience, frequency, quiet hours, consent wording, retention and deletion rules apply? | Confirm frequency for followed-store alerts, opt-out channel and data handling. Review privacy notice, age restrictions and provider access before enabling collection. |
@@ -97,7 +115,7 @@ Each phase requires the prior exit checks. Update this record with actual result
 | 3.1 · Demo accounts (complete) | Development-only seed command, verified seller and applicant accounts | Confirm repeatability, no messages, local-only guards, sign-in and role separation. |
 | 4 · Seller supply (complete) | Application review, seller dashboard, store profile, media, products, variants and collections | Demonstrate create through publish, archive and delete. Test cross-store reads, writes, nested IDs, media isolation and suspension. |
 | 5 · Discovery (complete) | Latest products, categories, filters, search, seller directory, storefront, details and follows | Verify visibility, pagination, query counts, shareable URLs, follow idempotence and reference alignment across widths. |
-| 6 · Engagement | Comments, inquiries, store and product moderation, user management, statistics and monitoring dashboard | Test spam limits, participant isolation, safe rendering, moderation and audit records. |
+| 6 · Engagement (implemented) | Comments, inquiries, store and product moderation, user management, statistics and monitoring dashboard | Test spam limits, participant isolation, safe rendering, moderation and audit records. |
 | 7 · Onboarding and alerts | Optional onboarding with phone registration, verification, consent history, preferences, delivery worker and unsubscribe | Use a fake provider first. Test skip, expired codes, number changes, duplicate events, opt-out races, retries and suppression. Enable live sends only after policy review. |
 | 8 · Release readiness | Deployment configuration, monitoring, backups, recovery, performance and accessibility review | Pass clean builds and integration tests, deployment checks, restore drill, permission matrix and owner acceptance. |
 

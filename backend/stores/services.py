@@ -1,3 +1,4 @@
+from django.contrib.admin.models import LogEntry, CHANGE
 from django.contrib.auth.models import Group
 from django.db import transaction
 from django.shortcuts import get_object_or_404
@@ -66,4 +67,6 @@ def decide(reviewer, pk, decision, reason=""):
     application.decided_at = timezone.now()
     application.reason = reason
     application.save()
+    LogEntry.objects.log_actions(user_id=reviewer.pk, queryset=[application], action_flag=CHANGE,
+                                 change_message=f"Seller application {application.state}")
     return application

@@ -41,6 +41,7 @@ class ApplicationAdmin(admin.ModelAdmin):
 @admin.register(StoreRating)
 class StoreRatingAdmin(admin.ModelAdmin):
     list_display = ("store", "score")
+    fields = ("store", "customer", "score")
     raw_id_fields = ("store", "customer")
 
     def get_form(self, request, obj=None, **kwargs):

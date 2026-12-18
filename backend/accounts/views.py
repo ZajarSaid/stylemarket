@@ -80,7 +80,7 @@ class Csrf(CredentialView):
     throttle_classes = []
 
     def get(self, request):
-        return Response({"csrf_token": get_token(request)})
+        return Response({"csrf_token": get_token(request), "has_session": bool(request.COOKIES.get(COOKIE))})
 
 
 class RequestEmail(CredentialView):

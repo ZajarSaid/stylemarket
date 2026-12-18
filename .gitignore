@@ -22,3 +22,5 @@ out/
 *.log
 backend/.local-mail/
 backend/.private-media/
+
+backend/.local-sms/

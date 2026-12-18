@@ -33,7 +33,7 @@ def main():
                 raise RuntimeError("Expected a new empty schema.")
         call_command("migrate", interactive=False, verbosity=0)
         suite = unittest.TestSuite()
-        for domain in ("accounts", "stores", "catalog", "subscriptions"):
+        for domain in ("accounts", "stores", "catalog", "subscriptions", "engagement", "administration", "customers", "notifications"):
             suite.addTests(unittest.defaultTestLoader.discover(
                 str(settings.BASE_DIR / domain / "tests"), top_level_dir=str(settings.BASE_DIR)
             ))

@@ -22,5 +22,9 @@ urlpatterns = [
     path("api/v1/", include("stores.urls")),
     path("api/v1/", include("catalog.urls")),
     path("api/v1/", include("subscriptions.urls")),
+    path("api/v1/", include("engagement.urls")),
+    path("api/v1/", include("administration.urls")),
+    path("api/v1/", include("customers.urls")),
+    path("api/v1/", include("notifications.urls")),
     path('admin/', admin.site.urls),
 ]

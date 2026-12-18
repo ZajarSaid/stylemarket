@@ -46,6 +46,14 @@ class CatalogTests(TestCase):
         self.assertEqual(result.status_code, 201, result.content)
         return self.products + result.json()["id"] + "/"
 
+    def test_first_publication_only(self):
+        from notifications.models import Event
+        url = self.create()
+        self.client.patch(url, {"image_ids": [self.upload()]}, format="json")
+        for action in ["publish", "publish", "archive", "publish"]:
+            self.assertEqual(self.client.post(url + action + "/").status_code, 200)
+        self.assertEqual(Event.objects.get().purpose, "arrival")
+
     def test_lifecycle(self):
         url = self.create()
         self.assertEqual(self.client.post(url + "publish/").status_code, 409)

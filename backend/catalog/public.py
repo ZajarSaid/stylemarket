@@ -6,6 +6,7 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from administration.models import PlatformSettings
 from accounts.views import PrivateView
 from stores.models import Media, Store
 from stores.selectors import published, store_cards, visible_stores
@@ -40,6 +41,7 @@ class StoreCard(serializers.ModelSerializer):
 
 
 class ProductCard(serializers.ModelSerializer):
+    comment_count = serializers.IntegerField()
     category = CategoryOutput()
     thumbnail = serializers.SerializerMethodField()
     store = serializers.SerializerMethodField()
@@ -58,7 +60,7 @@ class ProductCard(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = ("id", "title", "category", "price", "currency", "store", "thumbnail",
-                  "available", "published_at")
+                  "available", "comment_count", "published_at")
 
 
 class ProductDetail(ProductCard):
@@ -123,13 +125,13 @@ class Stores(PublicRead):
         if categories := query.getlist("category"):
             products = products.filter(category__slug__in=categories)
             rows = rows.filter(Exists(products))
-        if locations := query.getlist("location"):
+        if (locations := query.getlist("location")) and not PlatformSettings.objects.filter(pk=1, location_filter=False).exists():
             rows = rows.filter(location__in=locations)
         if audience := query.get("audience"):
             if audience not in ("men", "women", "kids"):
                 raise serializers.ValidationError({"audience": ["Choose men, women or kids."]})
             rows = rows.filter(audiences__contains=[audience])
-        if rating := query.get("min_rating"):
+        if (rating := query.get("min_rating")) and PlatformSettings.rating_enabled():
             if rating not in ("3.5", "4", "4.0", "4.5"):
                 raise serializers.ValidationError({"min_rating": ["Choose 3.5, 4 or 4.5."]})
             rows = rows.filter(rating__gte=float(rating))

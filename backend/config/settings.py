@@ -19,6 +19,15 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env", override=False, interpolate=False)
 
+# The Python driver needs the local PostgreSQL client library on Windows.
+if os.name == "nt" and os.getenv("PSYCOPG_IMPL") == "python" and os.getenv("POSTGRES_BIN"):
+    postgres_bin = Path(os.environ["POSTGRES_BIN"])
+    if not postgres_bin.is_absolute() or not (postgres_bin / "libpq.dll").is_file():
+        raise ImproperlyConfigured("Set POSTGRES_BIN to the PostgreSQL bin folder containing libpq.dll")
+    search_path = os.environ.get("PATH", "").split(os.pathsep)
+    if str(postgres_bin) not in search_path:
+        os.environ["PATH"] = os.pathsep.join([str(postgres_bin), *search_path])
+
 
 def required(name):
     value = os.getenv(name)
@@ -192,3 +201,5 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+CONTACT_SECRET = os.getenv("CONTACT_SECRET", "")

@@ -4,8 +4,8 @@ from accounts.permissions import roles
 
 
 class VerifiedCustomer(BasePermission):
-    message = "Sign in with a verified customer account to follow stores."
+    message = "Sign in with a verified customer account."
 
     def has_permission(self, request, view):
         user = request.user
-        return "customer" in roles(user) and bool(user.email_verified_at)
+        return "customer" in roles(user) and user.contact_set.filter(retired_at=None).exists()

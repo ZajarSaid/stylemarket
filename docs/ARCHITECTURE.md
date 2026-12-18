@@ -1,6 +1,28 @@
 # StyleMarket architecture review
 
-17 December 2026 · Phase 5 · Public discovery and following implemented. Later workflows remain proposals unless explicitly approved.
+## Phase 7 implementation
+
+The current local implementation supersedes the earlier proposals below. A challenge holds a Fernet-encrypted number, keyed lookup and salted-by-ID keyed code digest. Keys are derived separately from CONTACT_SECRET. Only successful verification creates a Contact. A conditional unique constraint permits one current contact per user. Number replacement retires and clears the prior contact, withdraws grants and revokes sessions. Guest verification and signed-in changes use distinct challenge ownership. The simulator requires debug mode, demo data enabled and a local secret.
+
+ConsentEvent records grants and withdrawals. A Preference links a Follow to a particular grant. Product changes serialize under the existing store lock and create Event and Delivery rows in the same transaction. The worker locks the contact, checks current eligibility and visibility again and uses a stable delivery UUID for each simulated file. A signed grant link requires POST confirmation. Off-site delivery, production throttling, key rotation, recovery, automated file and challenge cleanup, retention policy and provider reconciliation remain release work.
+
+17 December 2026 · Phase 7 · Customer accounts and simulated SMS implemented. Later workflows remain proposals unless explicitly approved.
+
+## Phase 6.1 implementation
+
+The dashboard uses named permissions for category management and activity history. Categories preserve their slug when renamed and cannot be deleted while referenced. History projects selected Django LogEntry records without raw object representations or private conversation contents. User profile reads return counts and an optional store summary. Charts aggregate new records by UTC calendar day.
+
+A message has one recipient in the two-party inquiry model. Opening a conversation marks incoming messages through the latest displayed message timestamp as read. Loading the inbox alone leaves unread markers intact.
+
+**Deferred policy decisions** — The applied schema includes reserved verification and review fields. No public badge, customer review write route, verification action or activation switch is exposed. Existing recorded store scores remain separate from product comments. Location and rating filters can be toggled independently.
+
+## Phase 6 implementation
+
+Django engagement owns Comment, Report, Inquiry and Message. Public comments start pending and support review, hiding and reporting. Conversation reads require the verified sender or active seller owner. Store suspension hides threads. An unavailable product makes its history read-only. Messages identify sides by role. The API never adds a phone number, login email or user identifier to the thread. Participants can still type personal information in free text.
+
+Administration owns ProductHold and PlatformSettings. A hold is independent of seller edits. Shared publication selectors apply it to discovery, public media and engagement. Staff permissions separate account status, catalog moderation, comment moderation, statistics and settings. The demo admin receives specific permissions without general Django user editing. Django LogEntry records decisions in the same transaction as state changes. The rating filter defaults on.
+
+Next.js serves /administration and /inquiries. The dashboard uses a viewport grid with persistent navigation and a scrolling main pane. Section links use the section query parameter. The application reviewer shares this layout with the activity overview and moderation queues. Phase 6.1 also adds category management to the custom dashboard. Session-protected requests use the JWT client. The Phase 6 flows send no mail. Inboxes use manual refresh. Review retention rules and provide shared throttle storage before a multi-process production deployment.
 
 ## Phase 5.2 seller discovery
 
@@ -18,7 +40,7 @@ Next.js serves public discovery at /, /sellers, /sellers/[slug] and /products/[i
 
 Django stores.selectors restricts discovery to active stores with active seller owners. Published, dated, undeleted products drive category tags, counts and visible collections. catalog.discovery matches variant filters using a single option. subscriptions.Follow uniquely links a user and store. Suspension hides membership without deleting it. Public counts exclude inactive and unverified customers.
 
-**Interim verification rule** — The customer group plus verified email enables local follow tests. No public customer enrollment exists yet. Replace the email check in permissions and follower counts with verified phone eligibility when Phase 7 introduces OTP. Keep notification consent separate.
+**Phase 7 eligibility** — Active customer membership and a current verified contact are required for following, counts, inquiries and comment submission. The local demo fixture has a simulated contact.
 
 ## Authority and scope
 
@@ -44,7 +66,7 @@ Keep backend/config for settings, URLs, ASGI and WSGI. Implement each domain ins
 
 Phase 2 configured AUTH_USER_MODEL = 'accounts.User' before migrations. The AbstractUser subclass in accounts/0001_initial has a UUID primary key, optional display_alias, inherited groups and permissions, and no username field. Seller and administrator credentials use normalized email and password. Email is unique case-insensitively when present. Multiple customers can have null email and unusable passwords. Keep phone identifiers in customers, outside the public user profile. Other apps must reference settings.AUTH_USER_MODEL with swappable dependencies.
 
-Guests may browse public stores, products and comments and use public seller contact options. Registered customers will authenticate by verified phone OTP and can comment, inquire, follow or unfollow and manage per-store notification settings. Following and explicit marketing consent are independent. A display name can be requested before commenting. No customer phone is automatically disclosed to sellers. Customer OTP, private contacts and notification preferences are future work. Email verification and JWT access are implemented.
+Guests may browse public stores, products and comments and use public seller contact options. Registered customers will authenticate by verified phone OTP and can comment, inquire, follow or unfollow and manage per-store notification settings. Following and explicit marketing consent are independent. A display name can be requested before commenting. No customer phone is automatically disclosed to sellers. Customer OTP and SMS are simulated in local development. Email verification and JWT access are implemented.
 
 ### Phase 3 implementation
 
@@ -58,7 +80,7 @@ LoginSession stores a UUID, user FK, refresh digest, password-derived session st
 
 **Manual approval and one store per seller.** A verified applicant submits a name. Only one pending request may exist. A reviewer with stores.review_application can accept or reject another account’s request. The decision records reviewer, time and reason. Rejection requires feedback and permits a new submission. Approval locks the application and account, creates the unique owner’s store and changes group membership atomically. Store slugs are stable after renaming. Suspension hides the workspace without deleting data.
 
-**One TZS price per product.** Size and color define unique options, each with its own availability. An empty size and color pair represents a standard option. Availability means at least one available option. Publishing requires an image and an option. Archiving is reversible. Deletion removes collection memberships and sets deleted_at. Published here means eligible for discovery queries. No notifications are emitted yet.
+**One TZS price per product.** Size and color define unique options, each with its own availability. An empty size and color pair represents a standard option. Availability means at least one available option. Publishing requires an image and an option. Archiving is reversible. Deletion removes collection memberships and sets deleted_at. Published here means eligible for discovery queries. First publication and published product restocks create notification events.
 
 **Access and media.** The dashboard at /seller uses the live account role. All seller endpoints require the seller group and resolve the active store from the authenticated user. Product and collection services lock the store during writes and constrain nested references. Django stores.Media holds store-owned uploads for profiles and products. Pillow decodes, reorients, resizes to at most 1600 pixels on either axis and re-encodes a metadata-free JPEG. Files live in backend/.private-media outside the public web root. The frontend fetches them with a bearer token and releases temporary object URLs. Keep the directory private and back it up with PostgreSQL. See the handover for orphan cleanup.
 

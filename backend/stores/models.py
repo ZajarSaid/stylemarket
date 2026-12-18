@@ -36,6 +36,7 @@ class Store(models.Model):
     description = models.TextField(blank=True, max_length=1500)
     audiences = ArrayField(models.CharField(max_length=5, choices=[("men","Men"), ("women","Women"), ("kids","Kids")]), default=list, blank=True)
     brands = models.CharField(max_length=250, blank=True)
+    verified = models.BooleanField(default=False, editable=False)
     specialty = models.CharField(max_length=80, blank=True)
     location = models.CharField(max_length=100, blank=True)
     public_contact = models.CharField(max_length=150, blank=True)
@@ -51,6 +52,10 @@ class Store(models.Model):
 class StoreRating(models.Model):
     store = models.ForeignKey(Store, on_delete=models.CASCADE)
     customer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    body = models.CharField(max_length=600, blank=True)
+    state = models.CharField(max_length=10, default="visible", choices=[
+        ("pending", "Pending"), ("visible", "Visible"), ("hidden", "Hidden")])
+    submitted_at = models.DateTimeField(auto_now=True)
     score = models.PositiveSmallIntegerField(choices=[(n, str(n)) for n in range(1, 6)])
 
     class Meta:

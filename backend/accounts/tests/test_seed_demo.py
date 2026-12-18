@@ -73,3 +73,19 @@ class DemoTests(TestCase):
             with self.assertRaises(CommandError):
                 self.seed(password)
         self.assertFalse(User.objects.exists())
+
+    def test_phase6_local_roles_and_repeat(self):
+        self.seed()
+        admin = User.objects.create_superuser("owner@example.org", self.password)
+        with patch.dict("os.environ", DEMO_ADMIN_PASSWORD=self.password,
+                        DEMO_SELLER1_PASSWORD="Local-Test-Alpha", DEMO_SELLER2_PASSWORD="Local-Test-Beta"):
+            for _ in range(2):
+                call_command("seed_demo", phase6=True, stdout=StringIO())
+        reviewer = User.objects.get(email="admin@stylemarket.test")
+        self.assertTrue(reviewer.is_staff and reviewer.has_perm("stores.review_application"))
+        self.assertFalse(reviewer.is_superuser or reviewer.has_perm("accounts.change_user"))
+        self.assertTrue(User.objects.get(email="seller1@stylemarket.test").check_password("Local-Test-Alpha"))
+        self.assertTrue(User.objects.get(email="seller2@stylemarket.test").check_password("Local-Test-Beta"))
+        self.assertTrue(User.objects.get(email="seller3@stylemarket.test").check_password(self.password))
+        self.assertEqual(User.objects.get(pk=admin.pk).password, admin.password)
+        self.assertFalse(mail.outbox)

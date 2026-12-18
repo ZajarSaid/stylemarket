@@ -16,6 +16,7 @@ class FollowTests(TestCase):
         self.store = create_store(self.seller, "Studio")
         self.user = User.objects.create_user("customer@example.org", email_verified_at=timezone.now())
         self.user.groups.add(Group.objects.get(name="customer"))
+        self.user.contact_set.create(ciphertext=b"")
         self.base = "/api/v1/me/follows/"
         self.url = self.base + self.store.slug + "/"
 
@@ -30,6 +31,7 @@ class FollowTests(TestCase):
         self.assertEqual(listing["results"][0]["follower_count"], 1)
         another = User.objects.create_user("another@example.org", email_verified_at=timezone.now())
         another.groups.add(Group.objects.get(name="customer"))
+        another.contact_set.create(ciphertext=b"")
         self.client.force_authenticate(another)
         self.assertEqual(self.client.get(self.base).json()["count"], 0)
         self.assertEqual(self.client.delete(self.url).status_code, 204)
@@ -47,7 +49,7 @@ class FollowTests(TestCase):
         self.user.is_active = False
         self.assertEqual(self.client.put(self.url).status_code, 403)
         self.user.is_active = True
-        self.user.email_verified_at = None
+        self.user.contact_set.all().delete()
         self.assertEqual(self.client.put(self.url).status_code, 403)
         self.assertFalse(Follow.objects.exists())
 

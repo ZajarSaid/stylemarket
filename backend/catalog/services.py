@@ -4,6 +4,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 from rest_framework.exceptions import ValidationError
 
+from notifications.services import record, restock
 from stores.models import Store
 from stores.services import Conflict, owned_media
 from .models import Collection, CollectionItem, Image, Product, Variant
@@ -35,6 +36,7 @@ def check_publication(product):
 def save_product(store, data, pk=None):
     lock_store(store)
     product = current_product(store, pk) if pk else Product(store=store)
+    was_available = bool(pk and product.variants.filter(available=True).exists())
     variants = data.pop("variants", None)
     image_ids = data.pop("image_ids", None)
     for key, value in data.items():
@@ -50,6 +52,7 @@ def save_product(store, data, pk=None):
         ])
     if product.state == "published":
         check_publication(product)
+        restock(product, was_available)
     return product
 
 
@@ -57,6 +60,7 @@ def save_product(store, data, pk=None):
 def transition(store, pk, action):
     lock_store(store)
     product = current_product(store, pk)
+    first = product.published_at is None
     if action == "delete":
         product.deleted_at = timezone.now()
         product.collectionitem_set.all().delete()
@@ -73,6 +77,8 @@ def transition(store, pk, action):
     else:
         raise ValueError("Unsupported product action")
     product.save()
+    if first and action == "publish":
+        record(product, "arrival")
     return product
 
 
@@ -80,10 +86,12 @@ def transition(store, pk, action):
 def set_availability(store, pk, variant_id, available):
     lock_store(store)
     product = current_product(store, pk)
+    was_available = product.variants.filter(available=True).exists()
     option = get_object_or_404(product.variants, pk=variant_id)
     option.available = available
     option.save(update_fields=["available"])
     product.save(update_fields=["updated_at"])
+    restock(product, was_available)
     return product
 
 

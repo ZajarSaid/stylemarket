@@ -1,8 +1,9 @@
 from decimal import Decimal
 
-from django.db.models import Exists, F, OuterRef, Prefetch, Q
+from django.db.models import Count, Exists, F, OuterRef, Prefetch, Q
 from rest_framework import serializers
 
+from engagement.selectors import visible_comments
 from stores.selectors import published, visible_stores
 from .models import Image, Variant
 
@@ -27,7 +28,9 @@ class ProductFilters(serializers.Serializer):
 
 def public_products():
     images = Image.objects.filter(media__store_id=F("product__store_id")).select_related("media")
-    return published().filter(store__in=visible_stores()).select_related("store", "category").prefetch_related(
+    return published().filter(store__in=visible_stores()).annotate(
+        comment_count=Count("comment", filter=Q(comment__in=visible_comments()))
+    ).select_related("store", "category").prefetch_related(
         Prefetch("images", queryset=images), "variants"
     )
 

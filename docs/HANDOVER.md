@@ -1,5 +1,94 @@
 # StyleMarket phase handovers
 
+## Phase 7 — Customer accounts and simulated SMS
+
+17 December 2026 · Ready to test locally. Both migrations are applied. A random CONTACT_SECRET was added to backend/.env. Keep it private and stable. The original demo customer's email login still works with a simulated contact. No SMS subscription, email service or new password is required.
+
+### Test a customer account
+
+1. Use a private browser window. Open [Customer sign-in](http://localhost:3000/customer) or choose the customer link on [Login](http://localhost:3000/login). Skip for now goes to the marketplace without creating a customer.
+2. Use a **test number only**, for example 712 345 678 after +255. Request a code and open the exact text file shown on the screen under backend/.local-sms/. Enter its six digits, including leading zeros. A code lasts five minutes, works once and allows five attempts. Requesting a replacement invalidates the previous code. Limit five requests per number in ten minutes.
+3. You arrive at [Following](http://localhost:3000/following). Follow a store through [Sellers](http://localhost:3000/sellers). Choose Follow & allow SMS alerts, then open Account → Notifications. Check both types for this seller and disable one. Account → Settings & privacy also links to Notifications and phone changes. Refresh to verify the choices. Sign out from Account and use the same number and a fresh code to return.
+4. To change the number, use Change mobile number under preferences. Verify a different unused test number. Your follows remain, old sessions end and alerts reset. The old number no longer signs into that account.
+
+### Test alert delivery
+
+1. In another browser profile, sign in as the selected seller. Publish a new test product for arrivals. For restocks, make every option unavailable on a published product, then make one available. A second available option does not trigger another restock.
+2. From backend with the virtual environment active, run `python manage.py deliver_alerts`. Each invocation processes up to 250 due deliveries and prints aggregate counts. Open the new `backend/.local-sms/alert-<id>.txt`. Re-run to check for duplicates. No scheduled service runs automatically. Failed writes retry after one and two minutes on subsequent runs, then stop.
+3. Open the unsubscribe URL from the file in a signed-out window and confirm. Only that alert type stops across stores. Try another event and unfollow or withdraw before running the worker. No new message should be written. Re-following requires selecting the store again.
+4. Keep the local folder private. Files include codes and unsubscribe links. They are ignored by Git and remain on disk until removed. Never use real numbers in the simulator.
+
+### Another checkout
+
+Install backend/requirements.txt in the existing virtual environment. In backend/.env use DJANGO_DEBUG=true and ENABLE_DEMO_DATA=true only for local development. Generate a unique CONTACT_SECRET once with `python -c "import secrets; print(secrets.token_hex(32))"` and store its output after CONTACT_SECRET=. Replacing this key breaks lookup and decryption. Restart Django after editing the file. Run `python manage.py migrate`, then `python manage.py seed_demo --customer` if using the demo customer. Start both servers as usual. Run `python check_foundation.py` for the isolated PostgreSQL tests.
+
+Live delivery is disabled. Provider selection, recovery, retention, languages and production consent wording remain open.
+
+## Phase 6.1 administration refinements
+
+The local migrations are applied. The existing demo admin has category and history access. No new environment variables, credentials or email service are needed. Other development checkouts can follow the setup commands below. Running seed_demo --phase6 synchronizes passwords with local values, including any demo password changed through Settings.
+
+### Test the admin refinements
+
+Sign in with the [demo administrator](#phase-6-local-test-accounts) and open [Administration](http://localhost:3000/administration).
+
+1. On Overview, select 7, 14 or 30 days and switch between new comments, inquiries and stores. The chart uses UTC days. The overview totals remain independent of the chart period.
+2. In [Categories](http://localhost:3000/administration?section=categories) create a temporary unused category, rename it and delete it. Its slug stays stable on rename. Delete is unavailable for categories linked to products, including archived and soft-deleted listings.
+3. Search Users by display name, ID prefix or store name. Try UrbanWear. Select View profile to see account status, join date, engagement counts and any associated store. Private customer contacts and message bodies stay out of this view. Search Stores by location or name and Products by title, category or store.
+4. Open [History](http://localhost:3000/administration?section=history) and search for category or the administrator name. Check the new actions and timestamps. Earlier application decisions may predate logging.
+5. Open Settings from the account dropdown. Check the location and rating filter switches independently on Sellers. Restore your preferred settings. Edit your display name if desired. Password changes require the current password and sign out all sessions.
+6. Send an inquiry from the customer demo account. Open [Inquiries](http://localhost:3000/inquiries) as the seller. Check the Unread marker before selecting the thread. Open it, refresh and verify the marker clears. Reply and repeat as the customer. Refresh manually to check for new messages.
+
+**Deferred by owner decision** — Seller verification badges remain hidden and customer reviews cannot be submitted. Formal policies are required before either is activated. The rating filter works with existing recorded scores.
+
+## Phase 6 engagement and administration
+
+**Ready for local review.** The two migrations are applied and the demo staff account has the new permissions. Keep Django and Next.js running. No new secrets, mail service or verification links are required. The demo admin uses the [StyleMarket dashboard](http://localhost:3000/administration). The Django admin at port 8000 is separate.
+
+### Test administrator navigation
+
+Open [Administration](http://localhost:3000/administration) as the demo administrator. Choose Products and scroll the right pane. The top bar, sidebar and breadcrumb stay visible while the content below the breadcrumb scrolls. Select Applications to review sellers without leaving the dashboard. Refresh to keep the selected section. At widths up to 800px, open the menu from the top bar and choose a section or press Escape to close it. Select the top-right administrator icon to open Settings or Log out. Escape or a click outside the menu dismisses it. Log out returns to sign-in. The breadcrumb above the page title shows the current section. Select Administration to return to Overview. In Categories, choose Delete on an unused category to check the red confirmation button. Cancel to preserve the category. Successful actions show a green message for five seconds. No environment or database changes are required for this layout.
+
+### Test the full flow
+
+Use separate browser profiles for each role. Two tabs in one browser normally share a session.
+
+1. **Customer** — [Sign in](http://localhost:3000/login) with customer@stylemarket.test and the original DEMO_SELLER_PASSWORD from backend/.env. Find an UrbanWear TZ product through [Sellers](http://localhost:3000/sellers). Submit a public comment. It stays pending until an administrator approves it. Send a separate private question using Ask the seller.
+2. **Seller** — Sign in as seller1@stylemarket.test and open [Inquiries](http://localhost:3000/inquiries). Reply to the question. Back in the customer profile select Refresh inbox. The seller2 account cannot open the UrbanWear TZ conversation. The admin sees a count only.
+3. **Administrator** — Sign in as admin@stylemarket.test. Under [Administration](http://localhost:3000/administration) open Comments, choose Pending, approve a comment and give a reason. Reload the product as a guest. Only approved comments appear. Another verified customer can report a visible comment. The seeded customer cannot report their own comment.
+4. In Products hide a demo item with a reason. Verify its public page is unavailable. Release the hold to restore its previous publication state. In Stores suspend and reactivate a demo store. In Users deactivate and reactivate a demo account. This revokes its sessions, so sign in again. Restore demo states after testing.
+5. Under Settings turn the rating filter off and refresh Sellers. Turn it on again. Applications opens the review queue. Manage categories through Categories in the dashboard.
+
+### Another development checkout
+
+With the local demo flags and passwords configured, run these from backend. The final test command uses a separate schema and rolls it back.
+
+```powershell
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py seed_demo --catalog --customer
+.\.venv\Scripts\python.exe manage.py seed_demo --phase6
+.\.venv\Scripts\python.exe check_foundation.py
+```
+
+Inbox refresh is manual. The demo logins are for local use only. Retention policy, production throttling and phone verification remain open before real customer use.
+
+## Phase 6 local test accounts
+
+Use [Sign in](http://localhost:3000/login) in separate browser profiles. These accounts are preverified and need no email provider. The local passwords below are referenced by their private backend/.env variable names. These override older shared password instructions for the first two demo sellers.
+
+| Login | Password variable | Expected access |
+| --- | --- | --- |
+| seller1@stylemarket.test | DEMO_SELLER1_PASSWORD | UrbanWear TZ |
+| seller2@stylemarket.test | DEMO_SELLER2_PASSWORD | Classic Pants |
+| customer@stylemarket.test | DEMO_SELLER_PASSWORD at creation | Comments and private inquiries |
+| admin@stylemarket.test | DEMO_ADMIN_PASSWORD | Administration dashboard, review seller applications and access the limited [Django admin](http://127.0.0.1:8000/admin/) |
+
+The personal superuser and other demo accounts are unchanged. To change these three passwords, edit the corresponding local variables and run `.\.venv\Scripts\python.exe manage.py seed_demo --phase6` from backend. Changed credentials revoke existing sessions. On a fresh local database, run migrations and seed the demo catalog first. Requires DEBUG, demo data opt-in and a loopback database. Keep these credentials confined to local development.
+
+## Windows development server startup
+
+If Windows Application Control blocks `psycopg_binary._psycopg`, use the two optional settings at the end of backend/.env.example in backend/.env. Set `PSYCOPG_IMPL=python` and point `POSTGRES_BIN` to the installed PostgreSQL bin folder containing libpq.dll. This machine uses `C:/Program Files/PostgreSQL/18/bin`. Restart Django after changing these settings. From backend run `.\.venv\Scripts\python.exe manage.py runserver` and open [the stores API](http://127.0.0.1:8000/api/v1/stores/).
+
 Read the newest entry first for setup steps, local testing and known issues. See the [roadmap](ROADMAP.md) for phase status and upcoming work.
 
 ## Phase 5.2 seller discovery

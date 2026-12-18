@@ -13,7 +13,8 @@ def roles(user):
 class CanManageAccounts(BasePermission):
     def has_permission(self, request, view):
         user = request.user
-        return user.is_active and user.is_staff and user.has_perm("accounts.change_user")
+        return user.is_active and user.is_staff and (user.has_perm("accounts.change_user") or
+                                                     user.has_perm("administration.manage_status"))
 
 
 class IsSeller(BasePermission):
